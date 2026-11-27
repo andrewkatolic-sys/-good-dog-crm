@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GOOD DOG — CRM для кинолога</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface-2: #1c1c1c;
+    --border: #262626;
+    --text: #f5f5f5;
+    --text-dim: #a3a3a3;
+    --red: #dc2626;
+    --red-hover: #ef4444;
+    --green: #10b981;
+    --yellow: #f59e0b;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    gap: 12px;
+  }
+  .logo {
+    font-weight: 900;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo span { color: var(--red); }
+  .sync-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    transition: background 0.2s;
+  }
+  .sync-dot.syncing { background: var(--yellow); animation: pulse 1s infinite; }
+  .sync-dot.offline { background: var(--red); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .month-selector {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .month-selector button {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+  }
+  .month-selector button:hover { background: var(--red); border-color: var(--red); }
+  .month-display { font-weight: 600; min-width: 160px; text-align: center; }
+
+  .header-actions { display: flex; gap: 6px; align-items: center; }
+  .icon-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+  .icon-btn:hover { border-color: var(--red); color: var(--red); }
+
+  nav.tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 65px;
+    z-index: 9;
+    overflow-x: auto;
+  }
+  nav.tabs button {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    padding: 14px 20px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    white-space: nowrap;
+    font-family: inherit;
+  }
+  nav.tabs button:hover { color: var(--text); }
+  nav.tabs button.active {
+    color: var(--red);
+    border-bottom-color: var(--red);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+    border-radius: 8px;
+  }
+  .stat-card .label {
+    color: var(--text-dim);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .stat-card .value {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-card .sub {
+    color: var(--text-dim);
+    font-size: 12px;
+    margin-top: 4px;
+  }
+  .stat-card.green .value { color: var(--green); }
+  .stat-card.red .value { color: var(--red); }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+  }
+
+  .btn {
+    background: var(--red);
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--red-hover); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn.secondary:hover { background: var(--surface); border-color: var(--red); }
+  .btn.ghost {
+    background: transparent;
+    color: var(--text-dim);
+    border: none;
+    padding: 4px 10px;
+    font-size: 18px;
+    line-height: 1;
+  }
+  .btn.ghost:hover { color: var(--red); }
+
+  table {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+  }
+  th, td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    background: var(--surface-2);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+  }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface-2); }
+  .clickable { cursor: pointer; }
+
+  td.amount { font-variant-numeric: tabular-nums; font-weight: 600; }
+  td.amount.red { color: var(--red); }
+  td.amount.green { color: var(--green); }
+
+  .empty {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-dim);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-backdrop.active { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal h2 {
+    font-size: 18px;
+    margin-bottom: 20px;
+    font-weight: 700;
+  }
+  .form-group { margin-bottom: 16px; }
+  .form-group label {
+    display: block;
+    color: var(--text-dim);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    outline: none;
+    border-color: var(--red);
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 24px;
+  }
+  .modal p { color: var(--text-dim); margin-bottom: 12px; font-size: 13px; }
+  .modal code {
+    background: var(--bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: SF Mono, Monaco, Consolas, monospace;
+    font-size: 12px;
+    color: var(--red);
+    word-break: break-all;
+  }
+
+  .top-clients {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 20px;
+  }
+  .top-client-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .top-client-row:last-child { border-bottom: none; }
+  .top-client-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .top-client-rank {
+    background: var(--red);
+    color: white;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .toolbar .search {
+    flex: 1;
+    min-width: 200px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+  }
+  .toolbar .search:focus { outline: none; border-color: var(--red); }
+
+  a { color: inherit; text-decoration: none; }
+  a:hover { color: var(--red); }
+
+  .setup-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow-y: auto;
+  }
+  .setup-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    width: 100%;
+    max-width: 560px;
+  }
+  .setup-card h1 {
+    font-size: 22px;
+    margin-bottom: 8px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+  .setup-card h1 span { color: var(--red); }
+  .setup-card .lead { color: var(--text-dim); margin-bottom: 24px; }
+  .setup-card ol { margin: 12px 0 24px 20px; color: var(--text-dim); font-size: 13px; }
+  .setup-card ol li { margin-bottom: 8px; }
+  .setup-card ol li strong { color: var(--text); }
+  .setup-card .migrate-note {
+    background: var(--bg);
+    border: 1px solid var(--yellow);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--yellow);
+  }
+
+  .status-bar {
+    display: flex;
+    gap: 8px;
+    padding: 12px 24px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-dim);
+    align-items: center;
+    flex-wrap: wrap;
+    position: sticky;
+    bottom: 0;
+  }
+  .status-bar .text { flex: 1; min-width: 150px; }
+
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--red);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 20px;
+    border-radius: 8px;
+    z-index: 300;
+    font-size: 13px;
+    display: none;
+  }
+  .toast.show { display: block; }
+  .toast.error { border-color: var(--red); color: var(--red); }
+
+  @media (max-width: 600px) {
+    .container { padding: 16px; }
+    header { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
+    .month-selector { order: 3; width: 100%; justify-content: center; }
+    nav.tabs { top: auto; padding: 0 16px; }
+    nav.tabs button { padding: 12px 14px; font-size: 13px; }
+    .form-row { grid-template-columns: 1fr; }
+    table { font-size: 13px; }
+    th, td { padding: 10px 12px; }
+    .stat-card .value { font-size: 20px; }
+    .setup-card { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="setup-overlay" id="setup-overlay" style="display:none">
+  <div class="setup-card">
+    <h1>GOOD <span>DOG</span></h1>
+    <p class="lead">Чтобы телефон и компьютер видели одни данные, подключи CRM к своей Google-таблице.</p>
+    <div class="form-group">
+      <label>URL от Apps Script</label>
+      <input type="url" id="setup-url" placeholder="https://script.google.com/macros/s/.../exec">
+    </div>
+    <button class="btn" id="setup-save" style="width:100%">Подключить</button>
+    <div class="migrate-note" id="migrate-note" style="display:none">
+      ⚠ Вижу, что у тебя уже есть данные в браузере. После подключения появится кнопка «Загрузить локальные данные в таблицу».
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">
+    <span class="sync-dot" id="sync-dot" title="Статус синхронизации"></span>
+    GOOD <span>DOG</span>
+  </div>
+  <div class="month-selector">
+    <button id="prev-month" title="Предыдущий месяц">‹</button>
+    <div class="month-display" id="month-display"></div>
+    <button id="next-month" title="Следующий месяц">›</button>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" onclick="refreshData()" title="Обновить данные">↻</button>
+    <button class="icon-btn" onclick="openSettings()" title="Настройки">⚙</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="dashboard">Дашборд</button>
+  <button class="tab-btn" data-tab="clients">Клиенты</button>
+  <button class="tab-btn" data-tab="sessions">Занятия</button>
+  <button class="tab-btn" data-tab="expenses">Расходы</button>
+</nav>
+
+<div class="container">
+  <div id="dashboard" class="tab-content active">
+    <div class="stats-grid">
+      <div class="stat-card green">
+        <div class="label">Оборот</div>
+        <div class="value" id="stat-revenue">0 ₴</div>
+        <div class="sub" id="stat-sessions-count">0 занятий</div>
+      </div>
+      <div class="stat-card red">
+        <div class="label">Расходы</div>
+        <div class="value" id="stat-expenses">0 ₴</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Чистая прибыль</div>
+        <div class="value" id="stat-profit">0 ₴</div>
+        <div class="sub" id="stat-margin">Маржа 0%</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Средний чек</div>
+        <div class="value" id="stat-avg-check">0 ₴</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Клиентов в месяце</div>
+        <div class="value" id="stat-clients-count">0</div>
+        <div class="sub" id="stat-avg-per-client">0 ₴ / клиент</div>
+      </div>
+    </div>
+
+    <div class="section-title">Топ клиентов за месяц</div>
+    <div class="top-clients" id="top-clients">
+      <div class="empty" style="border:none;background:transparent">Загрузка…</div>
+    </div>
+  </div>
+
+  <div id="clients" class="tab-content">
+    <div class="toolbar">
+      <input class="search" id="search-clients" placeholder="Поиск по имени, телефону, кличке собаки…">
+      <button class="btn" onclick="openModal('client')">+ Клиент</button>
+    </div>
+    <div id="clients-list"></div>
+  </div>
+
+  <div id="sessions" class="tab-content">
+    <div class="toolbar">
+      <div style="color: var(--text-dim); font-size: 13px;">Занятия за выбранный месяц</div>
+      <button class="btn" onclick="openModal('session')">+ Занятие</button>
+    </div>
+    <div id="sessions-list"></div>
+  </div>
+
+  <div id="expenses" class="tab-content">
+    <div class="toolbar">
+      <div style="color: var(--text-dim); font-size: 13px;">Расходы за выбранный месяц</div>
+      <button class="btn" onclick="openModal('expense')">+ Расход</button>
+    </div>
+    <div id="expenses-list"></div>
+  </div>
+</div>
+
+<div class="status-bar">
+  <span id="status-icon">●</span>
+  <span class="text" id="status-text">Проверка соединения…</span>
+  <button class="btn secondary" onclick="openSettings()">Настройки</button>
+</div>
+
+<div class="modal-backdrop" id="modal-settings">
+  <div class="modal">
+    <h2>Настройки</h2>
+    <div class="form-group">
+      <label>URL Apps Script</label>
+      <input type="url" id="settings-url" placeholder="https://script.google.com/macros/s/.../exec">
+    </div>
+    <div class="form-group" id="migrate-section" style="display:none">
+      <label>Миграция</label>
+      <button type="button" class="btn secondary" onclick="migrateLocalData()" style="width:100%">Загрузить локальные данные в таблицу</button>
+      <p style="margin-top:8px; font-size:12px; color:var(--text-dim)">Найдены клиенты/занятия в браузере. Можешь перенести их в Google-таблицу одной кнопкой.</p>
+    </div>
+    <div class="form-group">
+      <button type="button" class="btn secondary" onclick="document.getElementById('import-file').click()" style="width:100%">Импорт из бэкап-файла</button>
+      <input type="file" id="import-file" accept="application/json" style="display:none" onchange="importData(event)">
+    </div>
+    <div class="form-group">
+      <button type="button" class="btn secondary" onclick="exportData()" style="width:100%">Скачать бэкап (JSON)</button>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn secondary" onclick="closeModal('settings')">Закрыть</button>
+      <button type="button" class="btn" onclick="saveSettings()">Сохранить URL</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-client">
+  <div class="modal">
+    <h2 id="client-modal-title">Новый клиент</h2>
+    <form id="client-form">
+      <input type="hidden" id="client-id">
+      <div class="form-group">
+        <label>Имя клиента</label>
+        <input type="text" id="client-name" required>
+      </div>
+      <div class="form-group">
+        <label>Телефон</label>
+        <input type="tel" id="client-phone" required>
+      </div>
+      <div class="form-group">
+        <label>Кличка собаки</label>
+        <input type="text" id="client-dog">
+      </div>
+      <div class="form-group">
+        <label>Заметки (порода, характер, цели)</label>
+        <textarea id="client-notes" rows="3"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" onclick="closeModal('client')">Отмена</button>
+        <button type="submit" class="btn" id="client-save-btn">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-session">
+  <div class="modal">
+    <h2 id="session-modal-title">Новое занятие</h2>
+    <form id="session-form">
+      <input type="hidden" id="session-id">
+      <div class="form-group">
+        <label>Клиент</label>
+        <select id="session-client" required></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Дата</label>
+          <input type="date" id="session-date" required>
+        </div>
+        <div class="form-group">
+          <label>Время</label>
+          <input type="time" id="session-time" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Тип</label>
+          <select id="session-type">
+            <option value="Послушание">Послушание</option>
+            <option value="Охрана">Охрана</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Формат</label>
+          <select id="session-format">
+            <option value="Индивидуальное">Индивидуальное</option>
+            <option value="Групповое">Групповое</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Сумма (₴)</label>
+        <input type="number" id="session-amount" value="700" required>
+      </div>
+      <div class="form-group">
+        <label>Заметки</label>
+        <textarea id="session-notes" rows="2"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" onclick="closeModal('session')">Отмена</button>
+        <button type="submit" class="btn" id="session-save-btn">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-expense">
+  <div class="modal">
+    <h2 id="expense-modal-title">Новый расход</h2>
+    <form id="expense-form">
+      <input type="hidden" id="expense-id">
+      <div class="form-group">
+        <label>Дата</label>
+        <input type="date" id="expense-date" required>
+      </div>
+      <div class="form-group">
+        <label>Категория</label>
+        <select id="expense-category">
+          <option>Аренда цеха</option>
+          <option>Реклама (таргет)</option>
+          <option>Инвентарь</option>
+          <option>Налоги</option>
+          <option>Транспорт</option>
+          <option>Прочее</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Сумма (₴)</label>
+        <input type="number" id="expense-amount" required>
+      </div>
+      <div class="form-group">
+        <label>Заметки</label>
+        <textarea id="expense-notes" rows="2"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" onclick="closeModal('expense')">Отмена</button>
+        <button type="submit" class="btn" id="expense-save-btn">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BACKEND_URL_KEY = 'gooddog_backend_url';
+const LOCAL_CACHE_KEY = 'gooddog_cache_v2';
+const LEGACY_LOCAL_KEY = 'gooddog_crm_v1';
+
+let state = { clients: [], sessions: [], expenses: [] };
+let backendUrl = localStorage.getItem(BACKEND_URL_KEY) || '';
+let currentMonth = new Date();
+currentMonth.setDate(1);
+
+const MONTHS_RU = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const DAYS_RU = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function fmt(n) { return new Intl.NumberFormat('uk-UA').format(Math.round(n)) + ' ₴'; }
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function parseDate(iso) {
+  if (!iso) return { y: 0, m: 0, d: 0 };
+  const [y, m, d] = String(iso).split('-').map(Number);
+  return { y, m, d };
+}
+function fmtDate(iso) {
+  const { y, m, d } = parseDate(iso);
+  return `${String(d).padStart(2,'0')}.${String(m).padStart(2,'0')}.${y}`;
+}
+function dayOfWeek(iso) {
+  const { y, m, d } = parseDate(iso);
+  return DAYS_RU[new Date(y, m - 1, d).getDay()];
+}
+function todayISO() {
+  const t = new Date();
+  return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+}
+function nextWeekendISO() {
+  const t = new Date();
+  const day = t.getDay();
+  const addDays = (day === 6 || day === 0) ? 0 : 6 - day;
+  t.setDate(t.getDate() + addDays);
+  return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+}
+function inCurrentMonth(iso) {
+  const { y, m } = parseDate(iso);
+  return m - 1 === currentMonth.getMonth() && y === currentMonth.getFullYear();
+}
+
+function setSyncStatus(status, message) {
+  const dot = document.getElementById('sync-dot');
+  const statusText = document.getElementById('status-text');
+  const statusIcon = document.getElementById('status-icon');
+  dot.classList.remove('syncing', 'offline');
+  if (status === 'syncing') { dot.classList.add('syncing'); statusIcon.style.color = 'var(--yellow)'; }
+  else if (status === 'offline') { dot.classList.add('offline'); statusIcon.style.color = 'var(--red)'; }
+  else { statusIcon.style.color = 'var(--green)'; }
+  statusText.textContent = message || '';
+}
+
+function toast(message, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = message;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+async function apiGet() {
+  if (!backendUrl) throw new Error('URL не настроен');
+  const url = backendUrl + (backendUrl.includes('?') ? '&' : '?') + 't=' + Date.now();
+  const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  if (data.error) throw new Error(data.error);
+  return data;
+}
+
+async function apiPost(payload) {
+  if (!backendUrl) throw new Error('URL не настроен');
+  const res = await fetch(backendUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+    redirect: 'follow'
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  if (data.error) throw new Error(data.error);
+  return data;
+}
+
+function saveCache() {
+  try { localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function loadCache() {
+  try {
+    const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+    if (raw) state = JSON.parse(raw);
+  } catch (e) {}
+}
+
+async function refreshData() {
+  if (!backendUrl) { showSetup(); return; }
+  setSyncStatus('syncing', 'Загрузка данных…');
+  try {
+    const data = await apiGet();
+    state.clients = data.clients || [];
+    state.sessions = data.sessions || [];
+    state.expenses = data.expenses || [];
+    saveCache();
+    setSyncStatus('ok', 'Синхронизировано · ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
+    render();
+  } catch (err) {
+    setSyncStatus('offline', 'Не удалось подключиться: ' + err.message);
+    loadCache();
+    render();
+    toast('Показываю кэш. Проверь URL в настройках.', true);
+  }
+}
+
+async function saveItem(collection, item, isUpdate) {
+  setSyncStatus('syncing', 'Сохранение…');
+  try {
+    await apiPost({ op: isUpdate ? 'update' : 'create', collection, item });
+    if (isUpdate) {
+      const idx = state[collection].findIndex(x => x.id === item.id);
+      if (idx >= 0) state[collection][idx] = item; else state[collection].push(item);
+    } else {
+      state[collection].push(item);
+    }
+    saveCache();
+    setSyncStatus('ok', 'Сохранено · ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
+    render();
+    return true;
+  } catch (err) {
+    setSyncStatus('offline', 'Ошибка: ' + err.message);
+    toast('Не удалось сохранить: ' + err.message, true);
+    return false;
+  }
+}
+
+async function deleteItem(collection, id) {
+  setSyncStatus('syncing', 'Удаление…');
+  try {
+    await apiPost({ op: 'delete', collection, id });
+    state[collection] = state[collection].filter(x => x.id !== id);
+    if (collection === 'clients') {
+      const orphans = state.sessions.filter(s => s.clientId === id);
+      for (const o of orphans) {
+        try { await apiPost({ op: 'delete', collection: 'sessions', id: o.id }); } catch (e) {}
+      }
+      state.sessions = state.sessions.filter(s => s.clientId !== id);
+    }
+    saveCache();
+    setSyncStatus('ok', 'Удалено · ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
+    render();
+    return true;
+  } catch (err) {
+    setSyncStatus('offline', 'Ошибка: ' + err.message);
+    toast('Не удалось удалить: ' + err.message, true);
+    return false;
+  }
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    render();
+  });
+});
+
+document.getElementById('prev-month').addEventListener('click', () => {
+  currentMonth.setMonth(currentMonth.getMonth() - 1);
+  render();
+});
+document.getElementById('next-month').addEventListener('click', () => {
+  currentMonth.setMonth(currentMonth.getMonth() + 1);
+  render();
+});
+
+function updateMonthDisplay() {
+  document.getElementById('month-display').textContent =
+    MONTHS_RU[currentMonth.getMonth()] + ' ' + currentMonth.getFullYear();
+}
+
+function showSetup() {
+  document.getElementById('setup-overlay').style.display = 'flex';
+  const legacy = localStorage.getItem(LEGACY_LOCAL_KEY);
+  if (legacy) document.getElementById('migrate-note').style.display = 'block';
+}
+
+function hideSetup() {
+  document.getElementById('setup-overlay').style.display = 'none';
+}
+
+document.getElementById('setup-save').addEventListener('click', () => {
+  const url = document.getElementById('setup-url').value.trim();
+  if (!url || !url.startsWith('https://script.google.com/')) {
+    alert('Вставь правильный URL Apps Script (должен начинаться с https://script.google.com/)');
+    return;
+  }
+  backendUrl = url;
+  localStorage.setItem(BACKEND_URL_KEY, url);
+  hideSetup();
+  refreshData();
+});
+
+function openSettings() {
+  document.getElementById('settings-url').value = backendUrl;
+  const legacy = localStorage.getItem(LEGACY_LOCAL_KEY);
+  document.getElementById('migrate-section').style.display = legacy ? 'block' : 'none';
+  document.getElementById('modal-settings').classList.add('active');
+}
+
+function saveSettings() {
+  const url = document.getElementById('settings-url').value.trim();
+  if (url && !url.startsWith('https://script.google.com/')) {
+    alert('URL должен начинаться с https://script.google.com/');
+    return;
+  }
+  backendUrl = url;
+  localStorage.setItem(BACKEND_URL_KEY, url);
+  closeModal('settings');
+  if (url) refreshData(); else showSetup();
+}
+
+async function migrateLocalData() {
+  const raw = localStorage.getItem(LEGACY_LOCAL_KEY);
+  if (!raw) { alert('Локальных данных не найдено'); return; }
+  if (!confirm('Загрузить все локальные данные в Google-таблицу? Это добавит их к существующим.')) return;
+  try {
+    const legacy = JSON.parse(raw);
+    setSyncStatus('syncing', 'Миграция…');
+    let count = 0;
+    for (const c of (legacy.clients || [])) { await apiPost({ op: 'create', collection: 'clients', item: c }); count++; }
+    for (const s of (legacy.sessions || [])) { await apiPost({ op: 'create', collection: 'sessions', item: s }); count++; }
+    for (const e of (legacy.expenses || [])) { await apiPost({ op: 'create', collection: 'expenses', item: e }); count++; }
+    toast(`Загружено ${count} записей`);
+    localStorage.removeItem(LEGACY_LOCAL_KEY);
+    closeModal('settings');
+    refreshData();
+  } catch (err) {
+    toast('Ошибка миграции: ' + err.message, true);
+    setSyncStatus('offline', 'Миграция прервана');
+  }
+}
+
+function openModal(type, id = null) {
+  const modal = document.getElementById('modal-' + type);
+  modal.classList.add('active');
+  if (type === 'client') {
+    const title = document.getElementById('client-modal-title');
+    if (id) {
+      const c = state.clients.find(x => x.id === id);
+      title.textContent = 'Редактировать клиента';
+      document.getElementById('client-id').value = c.id;
+      document.getElementById('client-name').value = c.name;
+      document.getElementById('client-phone').value = c.phone;
+      document.getElementById('client-dog').value = c.dogName || '';
+      document.getElementById('client-notes').value = c.notes || '';
+    } else {
+      title.textContent = 'Новый клиент';
+      document.getElementById('client-form').reset();
+      document.getElementById('client-id').value = '';
+    }
+  }
+  if (type === 'session') {
+    populateClientSelect();
+    const title = document.getElementById('session-modal-title');
+    if (id) {
+      const s = state.sessions.find(x => x.id === id);
+      title.textContent = 'Редактировать занятие';
+      document.getElementById('session-id').value = s.id;
+      document.getElementById('session-client').value = s.clientId;
+      document.getElementById('session-date').value = s.date;
+      document.getElementById('session-time').value = s.time;
+      document.getElementById('session-type').value = s.type;
+      document.getElementById('session-format').value = s.format;
+      document.getElementById('session-amount').value = s.amount;
+      document.getElementById('session-notes').value = s.notes || '';
+    } else {
+      title.textContent = 'Новое занятие';
+      document.getElementById('session-form').reset();
+      document.getElementById('session-id').value = '';
+      document.getElementById('session-amount').value = '700';
+      document.getElementById('session-date').value = nextWeekendISO();
+      document.getElementById('session-time').value = '10:00';
+    }
+  }
+  if (type === 'expense') {
+    const title = document.getElementById('expense-modal-title');
+    if (id) {
+      const e = state.expenses.find(x => x.id === id);
+      title.textContent = 'Редактировать расход';
+      document.getElementById('expense-id').value = e.id;
+      document.getElementById('expense-date').value = e.date;
+      document.getElementById('expense-category').value = e.category;
+      document.getElementById('expense-amount').value = e.amount;
+      document.getElementById('expense-notes').value = e.notes || '';
+    } else {
+      title.textContent = 'Новый расход';
+      document.getElementById('expense-form').reset();
+      document.getElementById('expense-id').value = '';
+      document.getElementById('expense-date').value = todayISO();
+    }
+  }
+}
+
+function closeModal(type) {
+  document.getElementById('modal-' + type).classList.remove('active');
+}
+
+function populateClientSelect() {
+  const sel = document.getElementById('session-client');
+  const sorted = state.clients.slice().sort((a,b) => (a.name||'').localeCompare(b.name||''));
+  sel.innerHTML = '<option value="">— выбрать клиента —</option>' +
+    sorted.map(c => `<option value="${c.id}">${escapeHtml(c.name)}${c.dogName ? ' / ' + escapeHtml(c.dogName) : ''}</option>`).join('');
+}
+
+document.getElementById('client-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('client-save-btn');
+  btn.disabled = true;
+  const id = document.getElementById('client-id').value;
+  const data = {
+    name: document.getElementById('client-name').value.trim(),
+    phone: document.getElementById('client-phone').value.trim(),
+    dogName: document.getElementById('client-dog').value.trim(),
+    notes: document.getElementById('client-notes').value.trim()
+  };
+  const item = id
+    ? Object.assign({}, state.clients.find(x => x.id === id), data)
+    : { id: uid(), createdAt: new Date().toISOString(), ...data };
+  const ok = await saveItem('clients', item, !!id);
+  btn.disabled = false;
+  if (ok) closeModal('client');
+});
+
+document.getElementById('session-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('session-save-btn');
+  const id = document.getElementById('session-id').value;
+  const data = {
+    clientId: document.getElementById('session-client').value,
+    date: document.getElementById('session-date').value,
+    time: document.getElementById('session-time').value,
+    type: document.getElementById('session-type').value,
+    format: document.getElementById('session-format').value,
+    amount: Number(document.getElementById('session-amount').value) || 0,
+    notes: document.getElementById('session-notes').value.trim()
+  };
+  if (!data.clientId) { alert('Выбери клиента'); return; }
+  btn.disabled = true;
+  const item = id
+    ? Object.assign({}, state.sessions.find(x => x.id === id), data)
+    : { id: uid(), ...data };
+  const ok = await saveItem('sessions', item, !!id);
+  btn.disabled = false;
+  if (ok) closeModal('session');
+});
+
+document.getElementById('expense-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('expense-save-btn');
+  btn.disabled = true;
+  const id = document.getElementById('expense-id').value;
+  const data = {
+    date: document.getElementById('expense-date').value,
+    category: document.getElementById('expense-category').value,
+    amount: Number(document.getElementById('expense-amount').value) || 0,
+    notes: document.getElementById('expense-notes').value.trim()
+  };
+  const item = id
+    ? Object.assign({}, state.expenses.find(x => x.id === id), data)
+    : { id: uid(), ...data };
+  const ok = await saveItem('expenses', item, !!id);
+  btn.disabled = false;
+  if (ok) closeModal('expense');
+});
+
+async function deleteClient(id) {
+  const c = state.clients.find(x => x.id === id);
+  const n = state.sessions.filter(s => s.clientId === id).length;
+  const msg = n > 0
+    ? `Удалить клиента "${c.name}"? Связанных занятий: ${n} — они тоже удалятся.`
+    : `Удалить клиента "${c.name}"?`;
+  if (!confirm(msg)) return;
+  await deleteItem('clients', id);
+}
+async function deleteSession(id) {
+  if (!confirm('Удалить это занятие?')) return;
+  await deleteItem('sessions', id);
+}
+async function deleteExpense(id) {
+  if (!confirm('Удалить этот расход?')) return;
+  await deleteItem('expenses', id);
+}
+
+function render() {
+  updateMonthDisplay();
+  renderDashboard();
+  renderClients();
+  renderSessions();
+  renderExpenses();
+}
+
+function renderDashboard() {
+  const monthSessions = state.sessions.filter(s => inCurrentMonth(s.date));
+  const monthExpenses = state.expenses.filter(e => inCurrentMonth(e.date));
+  const revenue = monthSessions.reduce((a, s) => a + Number(s.amount || 0), 0);
+  const expenses = monthExpenses.reduce((a, e) => a + Number(e.amount || 0), 0);
+  const profit = revenue - expenses;
+  const margin = revenue > 0 ? (profit / revenue * 100) : 0;
+  const avgCheck = monthSessions.length > 0 ? revenue / monthSessions.length : 0;
+  const uniqueClients = new Set(monthSessions.map(s => s.clientId)).size;
+  const avgPerClient = uniqueClients > 0 ? revenue / uniqueClients : 0;
+
+  document.getElementById('stat-revenue').textContent = fmt(revenue);
+  document.getElementById('stat-sessions-count').textContent = monthSessions.length + ' занятий';
+  document.getElementById('stat-expenses').textContent = fmt(expenses);
+  document.getElementById('stat-profit').textContent = fmt(profit);
+  document.getElementById('stat-profit').style.color = profit >= 0 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('stat-margin').textContent = 'Маржа ' + margin.toFixed(1) + '%';
+  document.getElementById('stat-avg-check').textContent = fmt(avgCheck);
+  document.getElementById('stat-clients-count').textContent = uniqueClients;
+  document.getElementById('stat-avg-per-client').textContent = fmt(avgPerClient) + ' / клиент';
+
+  const byClient = {};
+  monthSessions.forEach(s => { byClient[s.clientId] = (byClient[s.clientId] || 0) + Number(s.amount || 0); });
+  const sorted = Object.entries(byClient).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const top = document.getElementById('top-clients');
+  if (sorted.length === 0) {
+    top.innerHTML = '<div class="empty" style="border:none;background:transparent;padding:24px">Нет данных за этот месяц</div>';
+  } else {
+    top.innerHTML = sorted.map(([cid, total], i) => {
+      const c = state.clients.find(x => x.id === cid);
+      const name = c ? escapeHtml(c.name) + (c.dogName ? ' / ' + escapeHtml(c.dogName) : '') : '—';
+      const count = monthSessions.filter(s => s.clientId === cid).length;
+      return `
+        <div class="top-client-row">
+          <div class="top-client-info">
+            <div class="top-client-rank">${i+1}</div>
+            <div>
+              <div style="font-weight:600">${name}</div>
+              <div style="color:var(--text-dim); font-size:12px">${count} занятий</div>
+            </div>
+          </div>
+          <div style="font-weight:700; color:var(--green); font-variant-numeric:tabular-nums">${fmt(total)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+function renderClients() {
+  const q = document.getElementById('search-clients').value.toLowerCase();
+  const list = state.clients
+    .filter(c => !q ||
+      (c.name || '').toLowerCase().includes(q) ||
+      (c.phone || '').toLowerCase().includes(q) ||
+      (c.dogName || '').toLowerCase().includes(q))
+    .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  const el = document.getElementById('clients-list');
+  if (list.length === 0) {
+    el.innerHTML = '<div class="empty">Нет клиентов. Добавь первого!</div>';
+    return;
+  }
+  el.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Клиент</th><th>Собака</th><th>Телефон</th><th>Занятий</th><th>Принес всего</th><th style="width:60px"></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${list.map(c => {
+          const sessions = state.sessions.filter(s => s.clientId === c.id);
+          const total = sessions.reduce((a, s) => a + Number(s.amount || 0), 0);
+          return `
+            <tr class="clickable" onclick="openModal('client','${c.id}')">
+              <td><strong>${escapeHtml(c.name)}</strong></td>
+              <td>${escapeHtml(c.dogName) || '—'}</td>
+              <td><a href="tel:${escapeHtml(c.phone)}" onclick="event.stopPropagation()">${escapeHtml(c.phone)}</a></td>
+              <td>${sessions.length}</td>
+              <td class="amount green">${fmt(total)}</td>
+              <td><button class="btn ghost" onclick="event.stopPropagation(); deleteClient('${c.id}')">×</button></td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderSessions() {
+  const list = state.sessions
+    .filter(s => inCurrentMonth(s.date))
+    .sort((a, b) => ((b.date || '') + (b.time || '')).localeCompare((a.date || '') + (a.time || '')));
+  const el = document.getElementById('sessions-list');
+  if (list.length === 0) {
+    el.innerHTML = '<div class="empty">Нет занятий в этом месяце</div>';
+    return;
+  }
+  el.innerHTML = `
+    <table>
+      <thead>
+        <tr><th>Дата</th><th>Время</th><th>Клиент / Собака</th><th>Тип</th><th>Формат</th><th>Сумма</th><th style="width:60px"></th></tr>
+      </thead>
+      <tbody>
+        ${list.map(s => {
+          const c = state.clients.find(x => x.id === s.clientId);
+          const name = c ? escapeHtml(c.name) + (c.dogName ? ' / ' + escapeHtml(c.dogName) : '') : '<em style="color:var(--text-dim)">— удалён —</em>';
+          return `
+            <tr class="clickable" onclick="openModal('session','${s.id}')">
+              <td>${fmtDate(s.date)} <span style="color:var(--text-dim)">(${dayOfWeek(s.date)})</span></td>
+              <td>${escapeHtml(s.time)}</td>
+              <td><strong>${name}</strong></td>
+              <td>${escapeHtml(s.type)}</td>
+              <td>${escapeHtml(s.format)}</td>
+              <td class="amount green">${fmt(s.amount)}</td>
+              <td><button class="btn ghost" onclick="event.stopPropagation(); deleteSession('${s.id}')">×</button></td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderExpenses() {
+  const list = state.expenses
+    .filter(e => inCurrentMonth(e.date))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const el = document.getElementById('expenses-list');
+  if (list.length === 0) {
+    el.innerHTML = '<div class="empty">Нет расходов в этом месяце</div>';
+    return;
+  }
+  el.innerHTML = `
+    <table>
+      <thead>
+        <tr><th>Дата</th><th>Категория</th><th>Заметки</th><th>Сумма</th><th style="width:60px"></th></tr>
+      </thead>
+      <tbody>
+        ${list.map(ex => `
+          <tr class="clickable" onclick="openModal('expense','${ex.id}')">
+            <td>${fmtDate(ex.date)}</td>
+            <td>${escapeHtml(ex.category)}</td>
+            <td style="color:var(--text-dim)">${escapeHtml(ex.notes) || '—'}</td>
+            <td class="amount red">${fmt(ex.amount)}</td>
+            <td><button class="btn ghost" onclick="event.stopPropagation(); deleteExpense('${ex.id}')">×</button></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+document.getElementById('search-clients').addEventListener('input', renderClients);
+
+async function exportData() {
+  const payload = JSON.stringify(state, null, 2);
+  const filename = `gooddog-backup-${todayISO()}.json`;
+  try {
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    alert('Скачивание пока недоступно.');
+  }
+}
+
+async function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data.clients || !data.sessions || !data.expenses) throw new Error('Неверный формат файла');
+      if (!confirm('Загрузить записи из файла в Google-таблицу? Они добавятся к существующим.')) return;
+      setSyncStatus('syncing', 'Импорт…');
+      for (const c of data.clients) await apiPost({ op: 'create', collection: 'clients', item: c });
+      for (const s of data.sessions) await apiPost({ op: 'create', collection: 'sessions', item: s });
+      for (const ex of data.expenses) await apiPost({ op: 'create', collection: 'expenses', item: ex });
+      toast('Импорт завершён');
+      closeModal('settings');
+      refreshData();
+    } catch (err) {
+      toast('Ошибка импорта: ' + err.message, true);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+loadCache();
+render();
+
+if (!backendUrl) {
+  showSetup();
+  setSyncStatus('offline', 'Не подключено');
+} else {
+  refreshData();
+}
+
+document.querySelectorAll('.modal-backdrop').forEach(b => {
+  b.addEventListener('click', e => {
+    if (e.target === b) b.classList.remove('active');
+  });
+});
+</script>
+</body>
+</html>
